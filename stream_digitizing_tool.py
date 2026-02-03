@@ -184,6 +184,7 @@ class StreamDigitizingTool(QgsMapTool):
         :param attributes: Dictionary of attributes to add to the feature.
         :type attributes: dict
         """
+        is_polygon = self.layer_type != 'points'
         if self.layer_type != 'points':
             self.populate_feature_for_polygon()
         if not self.pending_features:
@@ -193,8 +194,11 @@ class StreamDigitizingTool(QgsMapTool):
 
         self.number_of_items_to_update = len(self.pending_features)
         for feature in self.pending_features:
-            if feature.geometry() is None:
-                self.iface.messageBar().pushMessage("Warning", "Geometry is None.", level=Qgis.Warning, duration=5)
+            if is_polygon and feature.geometry().centroid().isNull():
+                self.iface.messageBar().pushMessage("Warning", "Invalid Feature.", level=Qgis.Warning, duration=5)
+                continue
+            elif not feature.isValid():
+                self.iface.messageBar().pushMessage("Warning", "Invalid Feature.", level=Qgis.Warning, duration=5)
                 continue
             self.layer.addFeature(update_feature_attributes(feature, self.layer_type, attributes))
 
